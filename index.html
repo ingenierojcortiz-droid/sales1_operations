@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba técnica Sales Operations · Partes 2 y 3</title>
+<style>
+:root{
+  --side:#1E2B38; --side2:#2A3A4A; --ink:#22303E; --muted:#5F6E7D; --line:#DCE3EA; --bg:#F4F7FA; --card:#FFFFFF;
+  --acc:#E8622E; --acc2:#FFE3D8; --teal:#0E9F94; --teal2:#DDF4F1; --blue:#2F6FD1; --blue2:#E3EDFB;
+  --red:#C8423B; --red2:#FCE6E4; --amber:#B7791F; --amber2:#FFF3D6; --green:#1F8A4C; --green2:#E1F5E8;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:64px 1fr;min-height:100vh}
+/* barra lateral */
+.side{background:var(--side);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;position:sticky;top:0;height:100vh}
+.logo{width:30px;height:30px;border-radius:6px;border:2px solid #5C6F82;margin-bottom:18px}
+.nav{width:44px;height:44px;border-radius:6px;display:grid;place-items:center;color:#A9B8C7;position:relative}
+.nav svg{width:20px;height:20px}
+.nav.on{background:var(--side2);color:#fff}
+.nav.on::before{content:"";position:absolute;left:-10px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--acc)}
+.nav span{position:absolute;left:52px;background:var(--side);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s}
+.nav:hover span{opacity:1}
+/* barra superior */
+.top{background:var(--side2);color:#fff;display:flex;align-items:center;gap:16px;padding:10px 24px}
+.search{flex:1;max-width:420px;background:#3A4C5E;border-radius:5px;padding:7px 12px;color:#C7D3DF;font-size:13px}
+.pill{font-size:12px;color:#C7D3DF}
+.avatar{width:30px;height:30px;border-radius:50%;background:#7C93AA;display:grid;place-items:center;font-size:12px;font-weight:700}
+main{padding:22px 28px 60px;max-width:1440px}
+.crumb{color:var(--muted);font-size:12px;margin-bottom:4px}
+h1{font-size:21px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.note{color:var(--muted);font-size:12px;margin:-6px 0 16px}
+/* diagnóstico */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+.stat b{font-size:20px;display:block;font-weight:600}
+.stat small{color:var(--muted)}
+.stat .fix{margin-top:8px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}
+/* pestañas */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.tab{background:none;border:none;padding:10px 14px;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.pane{display:none}.pane.on{display:block}
+/* tablero */
+.boardbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.sel{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:6px 10px;font-size:13px}
+.hint{color:var(--muted);font-size:12px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:#EAF0F5;border-radius:6px;padding:10px;min-height:360px;transition:.15s;border:2px dashed transparent}
+.col.over{border-color:var(--acc);background:var(--acc2)}
+.col.lost{background:#F3ECEC}
+.colh{padding:4px 4px 10px}
+.colh .name{font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.colh .meta{font-size:11.5px;color:var(--muted)}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:600}
+.new{background:var(--teal2);color:var(--teal);border-color:#BDE7E1}
+.deal{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 11px;margin-bottom:9px;box-shadow:0 1px 2px rgba(20,40,60,.06);cursor:grab}
+.deal:active{cursor:grabbing}
+.deal .t{font-weight:700;font-size:13px}
+.deal .a{font-size:13px;margin:2px 0}
+.deal .o{font-size:11.5px;color:var(--muted)}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px}
+.t-red{background:var(--red2);color:var(--red)}.t-ok{background:var(--green2);color:var(--green)}.t-amb{background:var(--amber2);color:var(--amber)}
+.deal .go{margin-top:8px;width:100%;border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px;font-size:12px;font-weight:600;color:var(--blue)}
+.deal .go:hover{background:var(--blue2)}
+.empty{font-size:12px;color:var(--muted);text-align:center;padding:16px 6px;border:1px dashed #C7D2DC;border-radius:5px}
+/* panel lateral */
+.shade{position:fixed;inset:0;background:rgba(20,32,44,.35);display:none;z-index:20}
+.drawer{position:fixed;top:0;right:-460px;width:430px;max-width:95vw;height:100vh;background:#fff;z-index:21;box-shadow:-8px 0 30px rgba(0,0,0,.15);transition:right .25s;display:flex;flex-direction:column}
+.drawer.on{right:0}.shade.on{display:block}
+.dh{background:var(--side2);color:#fff;padding:16px 18px}
+.dh small{color:#B9C7D5}
+.dh h3{margin:4px 0 0;font-size:17px}
+.db{padding:18px;overflow:auto;flex:1}
+.flow{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:14px;flex-wrap:wrap}
+.chip{padding:3px 9px;border-radius:999px;background:#EEF2F6;font-weight:600}
+.chip.to{background:var(--acc2);color:#A2401C}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:700;font-size:13px;margin-bottom:5px}
+.field label i{color:var(--red);font-style:normal}
+.field .why{font-size:11.5px;color:var(--muted);margin-top:4px}
+.field input,.field select{width:100%;padding:8px 10px;border:1px solid #C9D3DD;border-radius:5px;font:inherit}
+.field input:focus,.field select:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+.df{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.btn{border:none;border-radius:5px;padding:9px 16px;font-weight:700}
+.btn.p{background:var(--acc);color:#fff}.btn.p:disabled{background:#F3B9A5;cursor:not-allowed}
+.btn.s{background:#fff;border:1px solid var(--line)}
+.lock{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+/* toasts */
+.toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:30;align-items:center}
+.toast{background:var(--side);color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.2);animation:in .2s}
+.toast.err{background:var(--red)}.toast.wf{background:var(--teal)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+/* reglas */
+.table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.table th{background:#EEF2F6;text-align:left;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:10px 12px}
+.table td{padding:12px;border-top:1px solid var(--line);vertical-align:top}
+.stg{display:flex;gap:8px;align-items:center;font-weight:700}
+.num{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.req{font-weight:600}
+.type{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--blue2);color:var(--blue);margin-top:4px}
+.prob{font-weight:700}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.rule{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px}
+.rule h4{margin:0 0 4px;font-size:14px}
+.rule p{margin:0;color:var(--muted);font-size:13px}
+.lostbox{margin-top:12px;font-size:13px;color:var(--ink)}
+/* workflows */
+.wfs{display:grid;grid-template-columns:280px 1fr;gap:16px}
+.wfl{display:flex;flex-direction:column;gap:8px}
+.wfi{text-align:left;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px}
+.wfi b{display:block}.wfi small{color:var(--muted)}
+.wfi.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc2)}
+.wfi .st{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;background:#EEF2F6;color:var(--muted)}
+.canvas{background:#F8FAFB;border:1px solid var(--line);border-radius:6px;padding:18px}
+.wfhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.wfhead h3{margin:0;font-size:17px}
+.kpi{display:flex;gap:8px;flex-wrap:wrap}
+.kp{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:12px}
+.kp b{display:block;font-size:15px}
+.nodes{display:flex;flex-direction:column;align-items:center}
+.node{width:min(520px,100%);background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 3px rgba(20,40,60,.08);overflow:hidden}
+.node .nh{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:6px 12px;color:#fff}
+.node .nb{padding:10px 12px;font-size:13px}
+.node .nh{color:var(--muted);background:#F5F7F9;border-bottom:1px solid var(--line);border-left:3px solid #9AA8B5}.n-trg .nh{border-left-color:var(--acc)}.n-if .nh{border-left-color:#6B57B0}.n-act .nh{border-left-color:var(--blue)}.n-ok .nh{border-left-color:var(--teal)}
+.arrow{width:2px;height:22px;background:#B5C1CC;position:relative}
+.arrow::after{content:"";position:absolute;bottom:-4px;left:-4px;border:5px solid transparent;border-top-color:#B5C1CC}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(720px,100%)}
+.branch .lbl{font-size:11px;font-weight:800;text-align:center;margin-bottom:6px}
+.branch .node{width:100%}
+.saves{margin-top:16px;font-size:13px;color:var(--ink);border-top:1px solid var(--line);padding-top:10px}
+/* requisitos */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px}
+.box h4{margin:0 0 8px}
+.box ul,.box ol{margin:0;padding-left:18px}.box li{margin-bottom:6px}
+.foot{margin-top:22px;font-size:12px;color:var(--muted)}
+@media (max-width:980px){.stats,.rules,.grid2{grid-template-columns:1fr}.wfs{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{display:none}}
+
+.parts{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;width:max-content;max-width:100%;margin:6px 0 20px;background:#fff}
+.partbtn{background:none;border:none;padding:10px 18px;text-align:left;border-right:1px solid var(--line);color:var(--muted)}
+.partbtn:last-child{border-right:none}
+.partbtn b{display:block;color:var(--ink);font-size:14px}
+.partbtn small{font-size:12px}
+.partbtn.on{background:var(--side2);color:#C7D3DF}.partbtn.on b{color:#fff}
+.part{display:none}.part.on{display:block}
+h2.ph{font-size:17px;font-weight:600;margin:0 0 4px}
+.ctx{color:var(--muted);font-size:13px;margin:0 0 14px;max-width:900px}
+.w1{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.w1 .box{border-left:3px solid var(--acc)}
+.w1 .box:nth-child(2){border-left-color:var(--blue)}.w1 .box:nth-child(3){border-left-color:var(--teal)}
+.w1 .hrs{font-size:12px;color:var(--muted);margin:-4px 0 8px}
+.weekh{font-weight:600;margin:18px 0 8px;display:flex;align-items:baseline;gap:10px}
+.weekh small{color:var(--muted);font-weight:400;font-size:12px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.day{background:#fff;border:1px solid var(--line);border-radius:6px;padding:11px 12px;font-size:12.5px}
+.day .dn{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+.day .dt{font-weight:600;font-size:13.5px;margin:4px 0 6px}
+.day ul{margin:0 0 8px;padding-left:16px}.day li{margin-bottom:3px}
+.day .fmt{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px}
+.tg{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px}
+.tg-p{background:var(--acc2);color:#A2401C}.tg-h{background:var(--blue2);color:var(--blue)}.tg-n{background:var(--teal2);color:var(--teal)}.tg-c{background:#EEF2F6;color:var(--muted)}
+.prompt{font-family:Consolas,Menlo,monospace;font-size:12px;background:#F5F7F9;border:1px solid var(--line);border-radius:5px;padding:10px 12px;white-space:pre-wrap;margin-top:8px;color:#2E3B48}
+.ai td:first-child{font-weight:600;width:24%}
+.ai td:nth-child(2){width:18%;color:var(--muted)}
+@media (max-width:980px){.w1,.days{grid-template-columns:1fr}.parts{flex-direction:column;width:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Navegación">
+    <div class="logo"></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Contactos</span></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/></svg><span>Empresas</span></div>
+    <div class="nav on" data-part="p2" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg><span>Parte 2 · Negocios y workflows</span></div>
+    <div class="nav" data-part="p3" style="cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg><span>Parte 3 · Capacitación</span></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6H12a3 3 0 0 1 3 3v.5M8.5 18H12a3 3 0 0 0 3-3v-.5"/></svg><span>Workflows</span></div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Informes</span></div>
+  </aside>
+  <div>
+    <header class="top">
+      <div class="search">Buscar negocios, empresas, workflows…</div>
+      <span class="pill">Prueba técnica Sales Operations Specialist</span>
+      <div style="flex:1"></div>
+      <span style="font-size:13px;color:#C7D3DF">Sales Operations</span>
+      <div class="avatar">JO</div>
+    </header>
+    <main>
+      <div class="crumb" id="crumb">Negocios › Pipeline Ventas B2B</div>
+      <h1>Prueba técnica Sales Operations Specialist</h1>
+      <p class="sub">Julio César Ortiz Jiménez · Diciembre 2026</p>
+      <div class="parts" role="tablist">
+        <button class="partbtn on" data-part="p2"><b>Parte 2</b><small>Administración de CRM y automatización de procesos</small></button>
+        <button class="partbtn" data-part="p3"><b>Parte 3</b><small>Sales Enablement y gestión del conocimiento</small></button>
+      </div>
+      <div class="part on" id="p2">
+      <h2 class="ph">Parte 2 · Pipeline Ventas B2B: reglas de etapa y automatizaciones</h2>
+      <p class="note">Maqueta de la configuración propuesta para HubSpot (no es una captura del sistema). Negocios y cifras tomados de la base limpia de la Parte 1.</p>
+
+      <section class="stats" aria-label="Diagnóstico">
+        <div class="stat"><b>365 de 365</b><small>negocios abiertos (USD 11.905.400) con fecha de cierre vencida</small><div class="fix">Se ataca con criterios de salida y el workflow 1</div></div>
+        <div class="stat"><b>15 cuentas</b><small>con oportunidades a cargo de dos ejecutivos</small><div class="fix">Se ataca con el workflow 2</div></div>
+        <div class="stat"><b>40 + 18</b><small>etapas mal escritas y fechas de cierre anteriores a la creación</small><div class="fix">Se evita con etapas fijas y campos de lista o fecha</div></div>
+      </section>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab on" data-p="board">Tablero de negocios</button>
+        <button class="tab" data-p="rules">1. Reglas de negocio</button>
+        <button class="tab" data-p="wf">2. Automatizaciones</button>
+        <button class="tab" data-p="req">Requisitos y despliegue</button>
+      </nav>
+
+      <!-- TABLERO -->
+      <section class="pane on" id="board">
+        <div class="boardbar">
+          <span class="sel">Pipeline: <b>Ventas B2B</b> ▾</span>
+          <span class="sel">Propietario: <b>Todos</b> ▾</span>
+          <span class="hint">Mostrando 7 negocios de ejemplo</span>
+        </div>
+        <div class="board" id="kanban"></div>
+      </section>
+
+      <!-- REGLAS -->
+      <section class="pane" id="rules">
+        <table class="table">
+          <thead><tr><th style="width:17%">Etapa</th><th style="width:18%">Objetivo</th><th>Criterio de salida 1 (obligatorio)</th><th>Criterio de salida 2 (obligatorio)</th><th style="width:19%">Por qué mejora el forecast</th><th style="width:8%">Prob.</th><th style="width:7%">Días máx.</th></tr></thead>
+          <tbody id="rulesBody"></tbody>
+        </table>
+        <div class="lostbox"><b>Closed Lost</b> es la salida alterna desde cualquier etapa y exige <b>motivo de pérdida</b> (lista: precio, competencia, sin presupuesto, sin respuesta, otro) y <b>fecha para volver a contactar</b>.</div>
+        <div class="rules">
+          <div class="rule"><h4>Inicio único</h4><p>Los negocios solo se crean en Discovery. No se crean negocios directamente en etapas avanzadas.</p></div>
+          <div class="rule"><h4>Sin saltos de etapa</h4><p>El pipeline no permite omitir etapas; así no se evaden los criterios.</p></div>
+          <div class="rule"><h4>Cierre protegido</h4><p>Solo Sales Ops y Finanzas editan negocios en Closed Won.</p></div>
+        </div>
+        <p class="foot">En HubSpot, cada criterio se configura como propiedad obligatoria de la etapa siguiente: al entrar a Qualified se piden los criterios de salida de Discovery, y así sucesivamente. Probabilidades y días máximos son supuestos iniciales; suman 52 días, cerca del ciclo real de 51,8, y se recalibran tras un trimestre.</p>
+      </section>
+
+      <!-- WORKFLOWS -->
+      <section class="pane" id="wf">
+        <div class="wfs">
+          <div class="wfl" id="wfList"></div>
+          <div class="canvas" id="wfCanvas"></div>
+        </div>
+      </section>
+
+      <!-- REQUISITOS -->
+      <section class="pane" id="req">
+        <div class="grid2">
+          <div class="box"><h4>Requisitos en HubSpot</h4><ul>
+            <li><b>Plan:</b> las reglas del pipeline y los workflows piden Sales Hub Professional o Enterprise.</li>
+            <li><b>Rotación de dueños:</b> exige que los ejecutivos tengan licencia de Sales o Service Hub.</li>
+            <li><b>Propiedades nuevas:</b> 10 campos de negocio (8 criterios de salida + motivo de pérdida y fecha de recontacto).</li>
+          </ul></div>
+          <div class="box"><h4>Límites que hay que conocer</h4><ul>
+            <li>Un campo obligatorio comprueba que haya un dato, no que sea bueno. Por eso se piden fechas de hechos ocurridos y archivos, no casillas de «sí».</li>
+            <li>Administradores y workflows pueden saltarse las reglas: el Workflow 3 vuelve a revisar los datos antes de avisar a Finanzas.</li>
+            <li>Con las reglas activas no se puede cambiar la etapa de muchos negocios a la vez.</li>
+          </ul></div>
+          <div class="box"><h4>Plan de despliegue (4 semanas)</h4><ol>
+            <li><b>Semana 1:</b> depurar los 365 negocios vencidos con cada ejecutivo (actualizar fecha, avanzar o cerrar como perdido).</li>
+            <li><b>Semana 2:</b> crear propiedades, etapas y reglas; probar con 2 ejecutivos.</li>
+            <li><b>Semana 3:</b> activar los 3 workflows y capacitar al equipo (30 min).</li>
+            <li><b>Semana 4:</b> revisar el forecast y ajustar días y probabilidades.</li>
+          </ol></div>
+          <div class="box"><h4>Indicadores a 90 días</h4><ul>
+            <li>Negocios abiertos con cierre vencido: <b>100% → menos de 5%</b>.</li>
+            <li>Cuentas con varias oportunidades y más de un ejecutivo: <b>15 de 16 → 0</b>.</li>
+            <li>Ventas ganadas que llegan completas a Finanzas a la primera: <b>sin dato → 95%</b>.</li>
+            <li>Precisión del forecast: diferencia entre lo pronosticado y lo ganado cada mes.</li>
+          </ul></div>
+        </div>
+        <p class="foot">Fuentes de las funciones: HubSpot Knowledge Base, artículos «Set up and customize pipelines», «Set up pipeline rules» y «Choose your workflow actions», consultados el 16/12/2026.</p>
+      </section>
+      </div>
+
+      <div class="part" id="p3">
+      <h2 class="ph">Parte 3 · Onboarding de 3 nuevos ejecutivos comerciales</h2>
+      <p class="ctx">Plan de 10 días hábiles para cargar en el LMS. La semana 1 da la base (producto, herramientas y normativas del CRM); la semana 2 la convierte en práctica con cuentas reales. Al terminar, cada ejecutivo opera su pipeline sin errores de registro como los encontrados en la auditoría de la Parte 1.</p>
+      <nav class="tabs" role="tablist">
+        <button class="tab on" data-p="lp">1. Learning path (2 semanas)</button>
+        <button class="tab" data-p="ia">2. Uso de IA</button>
+      </nav>
+
+      <section class="pane on" id="lp">
+        <div class="weekh">Semana 1 · Fundamentos <small>Qué se cubre en cada uno de los tres frentes</small></div>
+        <div class="w1">
+          <div class="box"><h4>Producto</h4><div class="hrs">8 horas · días 1 a 3</div><ul>
+            <li>Empresa, cliente ideal (ICP) y segmentos B2B que se atienden.</li>
+            <li>Portafolio de servicios cloud: migración, seguridad, optimización de costos y escalabilidad.</li>
+            <li>Propuesta de valor frente a la competencia y casos de clientes ganados.</li>
+            <li>Precios, modelo de contrato anual (ACV) y referencias reales: ticket promedio USD 31.385 y ciclo de 52 días.</li>
+            <li>Programas con partners (APN / Funding) y cuándo ofrecerlos.</li>
+            <li>Objeciones frecuentes, tomadas de los motivos de pérdida.</li>
+          </ul></div>
+          <div class="box"><h4>Herramientas</h4><div class="hrs">5 horas · día 4</div><ul>
+            <li>HubSpot: empresas, contactos, negocios, tareas, vistas y app móvil.</li>
+            <li>Registro de llamadas y reuniones; correos y plantillas desde el CRM.</li>
+            <li>Google Workspace: calendario, Meet, carpeta de propuestas y plantillas.</li>
+            <li>Firma electrónica de contratos y entrega a Finanzas.</li>
+            <li>LMS: cómo avanzar los módulos y presentar las evaluaciones.</li>
+            <li>Asistentes de IA aprobados por la empresa y sus reglas de uso.</li>
+          </ul></div>
+          <div class="box"><h4>Normativas CRM</h4><div class="hrs">5 horas · día 5</div><ul>
+            <li>Las 5 etapas del pipeline y los 2 criterios obligatorios de cada una (Parte 2).</li>
+            <li>Reglas: los negocios nacen en Discovery, no se saltan etapas y Closed Won no se edita.</li>
+            <li>Closed Lost: motivo de pérdida y fecha de recontacto.</li>
+            <li>Qué dispara cada workflow y cómo responder a sus tareas.</li>
+            <li>Errores que no se repiten: duplicados, etapas escritas a mano, fechas invertidas, fechas de cierre vencidas.</li>
+            <li>Dueño de la cuenta: un ejecutivo por empresa.</li>
+          </ul></div>
+        </div>
+
+        <div class="weekh">Calendario · Semana 1 <small>Teoría en el LMS por la mañana, práctica por la tarde</small></div>
+        <div class="days">
+          <div class="day"><div class="dn">Día 1 <span class="tg tg-p">Producto</span></div><div class="dt">Empresa y cliente ideal</div><ul><li>Bienvenida con el Head of Sales</li><li>ICP, segmentos y mercado</li><li>Cómo se mide al equipo: Win Rate, ACV, ciclo</li></ul><div class="fmt">Video LMS + sesión en vivo · 3 h</div></div>
+          <div class="day"><div class="dn">Día 2 <span class="tg tg-p">Producto</span></div><div class="dt">Portafolio cloud</div><ul><li>Servicios y problemas que resuelve cada uno</li><li>Casos de clientes ganados</li><li>Sesión con el equipo técnico</li></ul><div class="fmt">Lectura + demo técnica · 3 h</div></div>
+          <div class="day"><div class="dn">Día 3 <span class="tg tg-p">Producto</span></div><div class="dt">Precios y objeciones</div><ul><li>Modelo de precios y contrato anual</li><li>Partners APN / Funding</li><li>Objeciones y respuestas</li></ul><div class="fmt">Taller + quiz de producto · 2 h</div></div>
+          <div class="day"><div class="dn">Día 4 <span class="tg tg-h">Herramientas</span></div><div class="dt">HubSpot y herramientas</div><ul><li>Recorrido por el CRM y la app</li><li>Plantillas, firma y Workspace</li><li>Práctica en cuenta de pruebas</li></ul><div class="fmt">Práctica guiada en sandbox · 5 h</div></div>
+          <div class="day"><div class="dn">Día 5 <span class="tg tg-n">Normativas CRM</span></div><div class="dt">Reglas del pipeline</div><ul><li>Etapas, criterios y workflows</li><li>Errores de la auditoría</li><li>Evaluación de la semana</li></ul><div class="fmt">Taller + examen (mín. 80%) · 5 h</div></div>
+        </div>
+
+        <div class="weekh">Calendario · Semana 2 · Práctica comercial <small>Aplicar lo aprendido con acompañamiento</small></div>
+        <div class="days">
+          <div class="day"><div class="dn">Día 6 <span class="tg tg-c">Proceso</span></div><div class="dt">Discovery y calificación</div><ul><li>Preguntas para encontrar necesidad y decisor</li><li>Confirmar presupuesto</li><li>Role play grabado</li></ul><div class="fmt">Taller + role play · 4 h</div></div>
+          <div class="day"><div class="dn">Día 7 <span class="tg tg-c">Proceso</span></div><div class="dt">Propuesta y negociación</div><ul><li>Armar una propuesta con plantilla</li><li>Condiciones negociables</li><li>Facturación y TRM con Finanzas</li></ul><div class="fmt">Taller con Finanzas · 4 h</div></div>
+          <div class="day"><div class="dn">Día 8 <span class="tg tg-c">Práctica</span></div><div class="dt">Acompañamiento</div><ul><li>Escuchar llamadas de un ejecutivo senior</li><li>Registrar en el CRM lo observado</li><li>Retroalimentación</li></ul><div class="fmt">Shadowing · 6 h</div></div>
+          <div class="day"><div class="dn">Día 9 <span class="tg tg-c">Práctica</span></div><div class="dt">Cartera asignada</div><ul><li>Recibir cuentas y revisar su historial</li><li>Plan de cuenta</li><li>Primeras llamadas acompañadas</li></ul><div class="fmt">Trabajo real supervisado · 6 h</div></div>
+          <div class="day"><div class="dn">Día 10 <span class="tg tg-c">Cierre</span></div><div class="dt">Certificación</div><ul><li>Role play evaluado</li><li>Revisión de su pipeline con el Head of Sales</li><li>Plan 30-60-90</li></ul><div class="fmt">Evaluación final · 3 h</div></div>
+        </div>
+
+        <div class="grid2" style="margin-top:18px">
+          <div class="box"><h4>Estructura en el LMS</h4><ul>
+            <li>Una ruta con 10 módulos en orden; cada uno se desbloquea al aprobar el anterior.</li>
+            <li>Cada módulo: video corto (máx. 15 min), guía de una página y un quiz.</li>
+            <li>Material de consulta permanente: fichas de producto, guía de etapas del CRM y banco de objeciones.</li>
+          </ul></div>
+          <div class="box"><h4>Cómo se sabe que funcionó</h4><ul>
+            <li>Examen de la semana 1 aprobado con mínimo 80%.</li>
+            <li>Role play final aprobado por el Head of Sales.</li>
+            <li>A 30 días: 100% de sus negocios con criterios completos y ninguna fecha de cierre vencida.</li>
+            <li>Tiempo hasta la primera oportunidad calificada (Qualified).</li>
+          </ul></div>
+        </div>
+      </section>
+
+      <section class="pane" id="ia">
+        <p class="ctx" style="margin-top:0">La IA no reemplaza al formador ni al vendedor: hace el primer borrador y quita trabajo repetitivo. Toda salida la revisa una persona antes de publicarse o enviarse.</p>
+        <div class="weekh">A. Para crear el material de entrenamiento</div>
+        <table class="table ai"><thead><tr><th>Uso</th><th>Herramienta</th><th>Ejemplo</th></tr></thead><tbody>
+          <tr><td>Convertir documentos en módulos</td><td>Claude o Gemini</td><td>Pasar fichas de producto y presentaciones a guiones de video de 10 minutos y guías de una página.</td></tr>
+          <tr><td>Crear evaluaciones</td><td>Claude o Gemini</td><td>Generar quizzes y casos de role play a partir de los motivos de pérdida reales del CRM.</td></tr>
+          <tr><td>Aprovechar llamadas ganadas</td><td>Gemini en Meet o el asistente del CRM</td><td>Resumir llamadas de los mejores ejecutivos y extraer las preguntas de Discovery que mejor funcionan.</td></tr>
+          <tr><td>Mantener el material al día</td><td>Claude</td><td>Revisar los módulos cuando cambia un precio o una regla del CRM y señalar qué partes quedaron desactualizadas.</td></tr>
+        </tbody></table>
+        <div class="prompt">Ejemplo de instrucción:
+"Con esta ficha del servicio de migración y estos 5 motivos de pérdida, crea un quiz de 10 preguntas de opción múltiple para ejecutivos nuevos. Incluye la respuesta correcta y una explicación corta."</div>
+
+        <div class="weekh" style="margin-top:22px">B. Para el día a día del vendedor</div>
+        <table class="table ai"><thead><tr><th>Uso</th><th>Herramienta</th><th>Ejemplo</th></tr></thead><tbody>
+          <tr><td>Llenar el CRM con menos tiempo</td><td>Gemini en Meet o el asistente del CRM</td><td>Convertir las notas de una reunión en el resumen del negocio y proponer los campos (necesidad, decisor, siguiente paso). Responde a la queja de la Parte 2.</td></tr>
+          <tr><td>Preparar una reunión</td><td>Claude o Gemini</td><td>Resumen de la empresa del cliente y preguntas sugeridas antes de un Discovery.</td></tr>
+          <tr><td>Escribir seguimientos</td><td>Gemini en Gmail o Claude</td><td>Borradores de correos de seguimiento y del texto de la propuesta, que el ejecutivo ajusta y envía.</td></tr>
+          <tr><td>Practicar objeciones</td><td>Claude</td><td>Simular a un cliente que dice "es muy caro" para entrenar la respuesta antes de la llamada.</td></tr>
+          <tr><td>Consultar políticas</td><td>Asistente con la base de conocimiento</td><td>Responder preguntas como "¿qué descuento puedo ofrecer?" con el material oficial del LMS.</td></tr>
+        </tbody></table>
+
+        <div class="grid2" style="margin-top:18px">
+          <div class="box"><h4>Reglas de uso</h4><ul>
+            <li>Solo herramientas aprobadas por la empresa para datos de clientes.</li>
+            <li>No se ingresan contratos, NIT ni datos personales en herramientas no autorizadas.</li>
+            <li>Precios, descuentos y condiciones siempre se verifican con el material oficial.</li>
+            <li>El ejecutivo revisa y firma todo lo que envía al cliente.</li>
+          </ul></div>
+          <div class="box"><h4>Qué se espera ganar</h4><ul>
+            <li>Material del onboarding listo en días, no en semanas, con revisión de un experto.</li>
+            <li>Menos tiempo registrando en el CRM y más tiempo vendiendo.</li>
+            <li>Material que se actualiza al mismo ritmo que el producto y las reglas.</li>
+          </ul></div>
+        </div>
+      </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" aria-label="Mover negocio">
+  <div class="dh"><small id="dId">OPP</small><h3 id="dName">Empresa</h3></div>
+  <div class="db">
+    <div class="flow"><span class="chip" id="dFrom">De</span>→<span class="chip to" id="dTo">A</span></div>
+    <div class="lock">Campos obligatorios para cambiar de etapa.</div>
+    <div id="dFields"></div>
+  </div>
+  <div class="df"><button class="btn s" id="dCancel">Cancelar</button><button class="btn p" id="dSave" disabled>Mover negocio</button></div>
+</aside>
+<div class="toasts" id="toasts"></div>
+
+<script>
+const STAGES=[
+ {k:'Discovery',p:.2,d:10,n:125,usd:3900700,obj:'Entender el problema del cliente y quién decide',why:'Ningún negocio avanza sin un problema y una persona concretos',
+  out:[{l:'Necesidad principal del cliente',t:'select',o:['Costos','Seguridad','Escalabilidad','Migración a la nube','Otro'],ty:'Lista'},{l:'Decisor identificado (nombre y cargo)',t:'text',ty:'Texto'}]},
+ {k:'Qualified',p:.4,d:12,n:0,usd:0,isNew:true,obj:'Confirmar que la solución encaja y hay presupuesto',why:'La propuesta solo se envía a clientes con presupuesto confirmado',
+  out:[{l:'Fecha de la demo realizada',t:'date',ty:'Fecha'},{l:'Fecha en que el cliente confirmó el presupuesto',t:'date',ty:'Fecha'}]},
+ {k:'Proposal Sent',p:.6,d:15,n:143,usd:4891500,obj:'Presentar la propuesta económica al decisor',why:'Enviar un PDF no es negociar: se exige una respuesta del cliente',
+  out:[{l:'Fecha de revisión de la propuesta con el decisor',t:'date',ty:'Fecha'},{l:'Condición por negociar',t:'select',o:['Precio','Alcance','Legal','Plazo','Ninguna'],ty:'Lista'}]},
+ {k:'Negotiation',p:.8,d:15,n:97,usd:3113200,obj:'Acordar condiciones y firmar',why:'Una venta cuenta como ganada solo si se puede facturar',
+  out:[{l:'Contrato firmado',t:'file',ty:'Archivo'},{l:'NIT y correo de facturación',t:'text',ty:'Texto'}]},
+ {k:'Closed Won',p:1,d:null,n:218,usd:6842000,obj:'Entregar el negocio a Finanzas e implementación',why:'Es la base de la facturación y de la TRM del mes',out:[]},
+ {k:'Closed Lost',p:0,d:null,n:152,usd:4960700,lost:true,out:[]}
+];
+const LOSTREQ=[{l:'Motivo de pérdida',t:'select',o:['Precio','Competencia','Sin presupuesto','Sin respuesta','Otro']},{l:'Fecha para volver a contactar',t:'date'}];
+let deals=[
+ {id:'OPP-0473',n:'AutomotrizConsultores Ltda',o:'Andrés Mejía',a:84800,s:0,c:'2026-05-31'},
+ {id:'OPP-0401',n:'SurMinera Colombia',o:'Juan Pablo Gómez',a:78700,s:0,c:'2026-09-01'},
+ {id:'OPP-0570',n:'HotelesAutomotriz Innovación',o:'Valentina Ríos',a:84000,s:2,c:'2026-06-10'},
+ {id:'OPP-0671',n:'ConstructoraAutomotriz Corp',o:'Mateo Ospina',a:81000,s:2,c:'2026-02-02'},
+ {id:'OPP-0565',n:'AlimentosConstructora Colombia',o:'Valentina Ríos',a:84500,s:3,c:'2026-04-04'},
+ {id:'OPP-0025',n:'TechHoteles Salud',o:'Andrés Mejía',a:81400,s:3,c:'2026-07-08'},
+ {id:'OPP-0414',n:'TechRetail Salud',o:'Sofía Vargas',a:84700,s:4,c:'2026-06-23'}
+];
+const usd=v=>'USD '+v.toLocaleString('es-CO');
+const $=s=>document.querySelector(s);
+function toast(m,cls=''){const t=document.createElement('div');t.className='toast '+cls;t.textContent=m;$('#toasts').appendChild(t);setTimeout(()=>t.remove(),4200)}
+function render(){
+ const b=$('#kanban');b.innerHTML='';
+ STAGES.forEach((st,i)=>{
+  const c=document.createElement('div');c.className='col'+(st.lost?' lost':'');c.dataset.i=i;
+  const meta=st.lost?'Salida alterna':(`Prob. ${Math.round(st.p*100)}%`+(st.d?` · máx. ${st.d} días`:' · etapa final'));
+  const base=st.isNew?'<span class="badge">Nueva</span>':`<span class="badge">${st.n}</span>`;
+  c.innerHTML=`<div class="colh"><div class="name">${st.k} ${base}</div><div class="meta">${meta}</div><div class="meta">${st.isNew?'Sin negocios en la base actual':'En la base: '+usd(st.usd)}</div></div>`;
+  const mine=deals.filter(d=>d.s===i);
+  if(!mine.length)c.insertAdjacentHTML('beforeend','<div class="empty">Sin negocios</div>');
+  mine.forEach(d=>{
+   const open=!STAGES[d.s].lost&&STAGES[d.s].k!=='Closed Won';
+   const el=document.createElement('div');el.className='deal';el.draggable=open;el.dataset.id=d.id;
+   const tags=open?(d.fresh?'<span class="tag t-ok">Al día</span>':'<span class="tag t-red">Cierre vencido</span>'):(d.s===4?'<span class="tag t-ok">Enviado a Finanzas</span>':'<span class="tag t-amb">Recontactar</span>');
+   el.innerHTML=`<div class="o">${d.id}</div><div class="t">${d.n}</div><div class="a">${usd(d.a)}</div><div class="o">${d.o} · cierre ${d.c}</div><div class="tags">${tags}</div>`+(open?`<button class="go">Avanzar etapa</button>`:'');
+   if(open){el.querySelector('.go').onclick=()=>openDrawer(d,d.s+1);
+    el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',d.id)})}
+   c.appendChild(el)});
+  c.addEventListener('dragover',e=>{e.preventDefault();c.classList.add('over')});
+  c.addEventListener('dragleave',()=>c.classList.remove('over'));
+  c.addEventListener('drop',e=>{e.preventDefault();c.classList.remove('over');const d=deals.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!d)return;
+   const to=+c.dataset.i;
+   if(to===d.s)return;
+   if(STAGES[to].lost){openDrawer(d,to);return}
+   if(to<d.s){toast('No se puede retroceder de etapa. Solicítelo a Sales Ops.','err');return}
+   if(to>d.s+1){toast(`No se pueden omitir etapas. Siguiente etapa: ${STAGES[d.s+1].k}.`,'err');return}
+   openDrawer(d,to)});
+  b.appendChild(c)});
+}
+let cur=null;
+function openDrawer(d,to){
+ cur={d,to};const from=STAGES[d.s];const lost=STAGES[to].lost;
+ $('#dId').textContent=d.id+' · '+d.o;$('#dName').textContent=d.n;$('#dFrom').textContent=from.k;$('#dTo').textContent=STAGES[to].k;
+ const fields=lost?LOSTREQ:from.out;
+ $('#dFields').innerHTML=fields.map((f,i)=>`<div class="field"><label>${f.l} <i>*</i></label>`+
+  (f.t==='select'?`<select data-f="${i}"><option value="">Selecciona…</option>${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:
+   f.t==='file'?`<input type="file" data-f="${i}">`:`<input type="${f.t}" data-f="${i}" ${f.t==='text'?'placeholder="Escribe el dato"':''}>`)+
+  `<div class="why">${lost?'Criterio de salida a Closed Lost':'Criterio de salida de '+from.k+' · tipo '+f.ty}</div></div>`).join('');
+ const check=()=>{$('#dSave').disabled=[...document.querySelectorAll('#dFields [data-f]')].some(x=>x.type==='file'?!x.files.length:!x.value.trim())};
+ document.querySelectorAll('#dFields [data-f]').forEach(x=>{x.oninput=check;x.onchange=check});check();
+ $('#drawer').classList.add('on');$('#shade').classList.add('on');
+}
+function close(){$('#drawer').classList.remove('on');$('#shade').classList.remove('on');cur=null}
+$('#dCancel').onclick=close;$('#shade').onclick=close;
+$('#dSave').onclick=()=>{if(!cur)return;const{d,to}=cur;d.s=to;d.fresh=true;const st=STAGES[to];close();render();
+ toast(`Etapa actualizada: ${st.k}`);
+ if(st.k==='Closed Won')setTimeout(()=>toast('Workflow 3: notificación y tarea enviadas a Finanzas.','wf'),600);
+ else if(!st.lost)setTimeout(()=>toast(`Workflow 2: tarea creada para ${d.o}.`,'wf'),600)};
+// reglas
+$('#rulesBody').innerHTML=STAGES.filter(s=>!s.lost).map((s,i)=>`<tr><td><div class="stg"><span class="num">${i+1}</span>${s.k}</div>${s.isNew?'<span class="type" style="background:var(--teal2);color:var(--teal)">Etapa nueva</span>':''}</td><td>${s.obj}</td>`+
+ (s.out.length?s.out.map(f=>`<td><div class="req">${f.l}</div><span class="type">${f.ty}${f.o?': '+f.o.join(', '):''}</span></td>`).join(''):'<td colspan="2"><b>Etapa final.</b> Se activa el Workflow 3 (entrega a Finanzas).</td>')+
+ `<td>${s.why}</td><td class="prob">${Math.round(s.p*100)}%</td><td class="prob">${s.d??'—'}</td></tr>`).join('');
+// workflows
+const WF=[
+ {t:'Alerta de negocio estancado',s:'Objeto: negocio',base:'100%',meta:'< 5%',mt:'Abiertos con cierre vencido',
+  trg:'El negocio supera los días máximos de su etapa <b>o</b> su fecha de cierre ya pasó.',cond:'¿La etapa es distinta de Closed Won y Closed Lost?',
+  yes:['<b>Crear tarea</b> al propietario: «Actualiza la fecha, avanza o cierra como perdido» · vence en 2 días','<b>Notificación</b> en el CRM y en el móvil'],no:['Sin acción: el negocio ya está cerrado'],
+  wait:'Esperar 5 días hábiles',end:'Si sigue sin cambios: <b>avisar al Head of Sales</b> y marcar «Fuera del forecast» = Sí',
+  save:'solo revisa los negocios que el CRM le marca, no todo su pipeline.'},
+ {t:'Asignación y tareas automáticas',s:'Objeto: negocio',base:'15 de 16',meta:'0',mt:'Cuentas con dos ejecutivos',
+  trg:'Se crea un negocio <b>o</b> cambia de etapa.',cond:'¿La empresa asociada ya tiene propietario?',
+  yes:['<b>Asignar el negocio</b> al propietario de la empresa','<b>Copiar propiedades</b> de la empresa al negocio: sector, país y NIT'],no:['<b>Rotar</b> el negocio entre los ejecutivos del equipo','Asignar ese ejecutivo también como dueño de la empresa'],
+  wait:null,end:'<b>Crear la tarea de la etapa:</b> agendar demo (Qualified), revisar la propuesta en 3 días (Proposal Sent), enviar contrato (Negotiation)',
+  save:'no digita datos que ya están en la empresa ni crea tareas a mano. Cada cuenta queda con un responsable.'},
+ {t:'Entrega a Finanzas al ganar',s:'Objeto: negocio',base:'Sin dato',meta:'95%',mt:'Ventas completas a la primera',
+  trg:'El negocio entra a <b>Closed Won</b>.',cond:'¿Tiene contrato, NIT y correo de facturación?',
+  yes:['<b>Enviar correo interno</b> a Finanzas con cliente, NIT, monto USD, fecha de cierre y contrato','<b>Crear tarea</b> a Finanzas: facturar en 2 días','<b>Crear tarea</b> a implementación: reunión de inicio'],
+  no:['<b>Crear tarea</b> al ejecutivo con el dato que falta','Reintentar cuando el dato se complete'],
+  wait:null,end:'Finanzas factura con la TRM del mes de cierre (Parte 1)',
+  save:'no escribe correos a Finanzas ni persigue datos después del cierre.'}
+];
+function showWf(i){
+ document.querySelectorAll('.wfi').forEach((x,j)=>x.classList.toggle('on',i===j));const w=WF[i];
+ const acts=a=>a.map(x=>`<div style="margin-bottom:4px">• ${x}</div>`).join('');
+ $('#wfCanvas').innerHTML=`<div class="wfhead"><div><div class="crumb">Workflow · ${w.s}</div><h3>${i+1}. ${w.t}</h3></div>
+  <div class="kpi"><div class="kp">Línea base<b>${w.base}</b></div><div class="kp">Meta a 90 días<b style="color:var(--teal)">${w.meta}</b></div><div class="kp">Indicador<b style="font-size:12px">${w.mt}</b></div></div></div>
+  <div class="nodes">
+   <div class="node n-trg"><div class="nh">Disparador</div><div class="nb">${w.trg}</div></div><div class="arrow"></div>
+   <div class="node n-if"><div class="nh">Rama si/entonces</div><div class="nb">${w.cond}</div></div><div class="arrow"></div>
+   <div class="branch"><div><div class="lbl" style="color:var(--green)">SÍ</div><div class="node n-act"><div class="nh">Acciones</div><div class="nb">${acts(w.yes)}</div></div></div>
+   <div><div class="lbl" style="color:var(--red)">NO</div><div class="node n-act"><div class="nh">Acciones</div><div class="nb">${acts(w.no)}</div></div></div></div><div class="arrow"></div>
+   ${w.wait?`<div class="node n-wait"><div class="nh">Retraso</div><div class="nb">${w.wait}</div></div><div class="arrow"></div>`:''}
+   <div class="node n-ok"><div class="nh">Resultado</div><div class="nb">${w.end}</div></div>
+  </div><div class="saves"><b>Ahorro para el ejecutivo:</b> ${w.save}</div>`;
+}
+$('#wfList').innerHTML=WF.map((w,i)=>`<button class="wfi" data-i="${i}"><b>${i+1}. ${w.t}</b><small>${w.s}</small><br><span class="st">Borrador</span></button>`).join('');
+document.querySelectorAll('.wfi').forEach(b=>b.onclick=()=>showWf(+b.dataset.i));showWf(0);
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{const part=t.closest('.part');part.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));part.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t.dataset.p))});
+function showPart(id){document.querySelectorAll('.part').forEach(p=>p.classList.toggle('on',p.id===id));document.querySelectorAll('[data-part]').forEach(b=>b.classList.toggle('on',b.dataset.part===id));
+ document.querySelector('#crumb').textContent=id==='p2'?'Negocios › Pipeline Ventas B2B':'Capacitación › Ruta de onboarding comercial';window.scrollTo({top:0})}
+document.querySelectorAll('[data-part]').forEach(b=>b.addEventListener('click',()=>showPart(b.dataset.part)));
+render();
+</script>
+</body>
+</html>
